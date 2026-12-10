@@ -318,8 +318,11 @@ class OpeningRangeNTZBot(_ChartSignalBot):
         stop = s["orl"] if way > 0 else s["orh"]
         risk = abs(bar.close - stop)
         room = self.cfg.smc.min_rr * risk
-        ahead = sorted((lv for lv in self.levels(bar.symbol, bar.start.date()) if way * (lv - bar.close) >= room),
-                       key=lambda lv: abs(lv - bar.close))
+        if self.cfg.smc.orb_target_r > 0:              # a fixed R target, as the TradingView strategy uses
+            ahead = [bar.close + way * self.cfg.smc.orb_target_r * risk]
+        else:
+            ahead = sorted((lv for lv in self.levels(bar.symbol, bar.start.date()) if way * (lv - bar.close) >= room),
+                           key=lambda lv: abs(lv - bar.close))
         if risk <= 0 or not ahead:
             return
         s["fired"] = True

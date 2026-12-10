@@ -121,3 +121,24 @@ def test_ntz_retest_fires_after_the_retest_outside_the_zone_with_the_sma():
 def test_no_trade_while_price_is_inside_the_no_trading_zone():
     sigs, _ = ntz_run([102.0, 99.5], TODAY)                    # pre-market high 102: price never leaves the NTZ
     assert sigs == []
+
+
+def test_ntz_retest_can_use_a_fixed_r_target_like_the_tradingview_strategy():
+    o = system(["orb_ntz_retest"])
+    o.cfg.smc.orb_target_r = 1.5
+    bot = o.ctx.bots["sig_orb_ntz"]
+    bot.pre = {"QQQ": {D.isoformat(): [101.0, 99.5]}}
+    sigs = []
+    o.bus.subscribe(Signal, sigs.append, "t")
+    hist = _day(date(2026, 10, 13), [95, 100, 105, 110, 104, 98, 97]) + \
+        _day(date(2026, 10, 14), [99.5, 99.8, 100.2, 100.0, 99.6, 99.9, 100.0])
+    t0 = cal.at(D, "09:30")
+    bars = hist + [Candle("QQQ", t0 + timedelta(minutes=i), op, hi, lo, cl, 100) for i, (op, hi, lo, cl) in
+                   enumerate(TODAY)]
+
+    async def go():
+        for c in bars:
+            await o.bus.emit(CandleClosed(c.start + timedelta(minutes=1), c))
+    asyncio.run(go())
+    s = [x for x in sigs if x.trigger == "orb_ntz_retest" and x.ts.date() == D][0]
+    assert s.stop == 100.0 and abs(s.target - (101.5 + 1.5 * 1.5)) < 1e-9       # 1.5 x the 1.5-point risk

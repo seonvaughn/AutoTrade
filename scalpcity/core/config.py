@@ -145,6 +145,9 @@ class SmcConfig:
     bias_mode: str = "with"
     target_mode: str = "liquidity"    # liquidity: next resting liquidity >= min_rr (Day 37) | fixed: target_r x risk
     target_r: float = 1.0
+    # orb_ntz_retest target: 0 = the nearest hourly level at least min_rr away (the video's rule); > 0 = that many R,
+    # like the TradingView strategy (tradingview/scalpcity_orb_ntz.pine, default 1.5)
+    orb_target_r: float = 0.0
     require_sweep: bool = True        # Days 12, 30, 33: the break must follow a sweep of resting liquidity
 
 

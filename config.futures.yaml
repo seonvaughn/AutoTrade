@@ -1,7 +1,8 @@
 # Scalp City: the FUTURES city (MES, MNQ, MGC), a second city next to the options city (config.yaml).
-# Every trade comes from TRADINGVIEW (owner, 2026-12-10): a TradingView strategy's alert proposes the trade
-# (docs/tradingview.md, tradingview/scalpcity_orb_ntz.pine), the bots' checks can veto it (news, morning study,
-# lessons, reward:risk), and the safety rails apply (daily loss limit, 2 trades a day, $300 risk, 15:55 flatten).
+# Trades follow the TRADINGVIEW strategy (owner, 2026-12-10). On TradingView's free plan (no webhooks) the bots run
+# its exact rule themselves (orb_ntz_retest with a fixed 1.5R target = tradingview/scalpcity_orb_ntz.pine); with a
+# paid plan its alerts arrive too (docs/tradingview.md). The bots' checks can veto (news, morning study, lessons,
+# reward:risk) and the safety rails apply (daily loss limit, 2 trades a day, $300 risk, 15:55 flatten).
 # Start it with "Start Futures City.command".
 #   - Now: trades fill on the city's own PAPER ledger (broker: sim), priced from live SPY / QQQ / GLD trades scaled to
 #     MES / MNQ / MGC and shifted onto the real futures price each TradingView alert carries.
@@ -85,6 +86,7 @@ smc:                        # TJR's boot camp model (docs/tjr-bootcamp/README.md
   bias_mode: against
   target_mode: fixed
   target_r: 1.0
+  orb_target_r: 1.5         # same fixed target as tradingview/scalpcity_orb_ntz.pine
   require_sweep: true       # a break without a prior sweep of resting liquidity is not the model (Days 12, 30)
 
 
@@ -137,7 +139,7 @@ dashboard:
 workers:
   - name: MES
     symbol: MES            # Micro S&P 500, front month ($5 a point); long on bullish setups, short on bearish ones
-    triggers: [tradingview]   # every trade comes from a TradingView alert
+    triggers: [orb_ntz_retest, tradingview]   # the TradingView strategy's rule, run by the bots; alerts too
     sizing: {mode: risk, risk: 300, max_contracts: 10}   # contracts so the chart stop costs about $300
     exits: {measure: structure, max_hold_minutes: 390, exit_on_reversal: false}  # stop, 1R target or the close
     start_time: "09:35"
@@ -149,7 +151,7 @@ workers:
 
   - name: MNQ
     symbol: MNQ            # Micro Nasdaq-100, front month ($2 a point); long on bullish setups, short on bearish ones
-    triggers: [tradingview]   # every trade comes from a TradingView alert
+    triggers: [orb_ntz_retest, tradingview]   # the TradingView strategy's rule, run by the bots; alerts too
     sizing: {mode: risk, risk: 300, max_contracts: 10}   # contracts so the chart stop costs about $300
     exits: {measure: structure, max_hold_minutes: 390, exit_on_reversal: false}  # stop, 1R target or the close
     start_time: "09:35"
@@ -161,7 +163,7 @@ workers:
 
   - name: MGC
     symbol: MGC            # Micro Gold, front month ($10 a point); long on bullish setups, short on bearish ones
-    triggers: [tradingview]   # every trade comes from a TradingView alert
+    triggers: [orb_ntz_retest, tradingview]   # the TradingView strategy's rule, run by the bots; alerts too
     sizing: {mode: risk, risk: 300, max_contracts: 10}   # contracts so the chart stop costs about $300
     exits: {measure: structure, max_hold_minutes: 390, exit_on_reversal: false}  # stop, 1R target or the close
     start_time: "09:35"

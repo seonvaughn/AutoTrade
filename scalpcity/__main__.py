@@ -125,12 +125,37 @@ def main(argv: list[str] | None = None) -> int:
             asyncio.run(_replay_then_hold(o, days, args.pace))
         return 0
 
-    cfg = load(args.config, args.cmd)
-    o = Orchestrator(cfg)
-    if o.dashboard:
-        print(f"dashboard: http://{cfg.dashboard.host}:{cfg.dashboard.port}")
-    asyncio.run(o.run_live())
+    log_path = _log_to_file(args.config, args.cmd)
+    log = logging.getLogger("scalpcity")
+    try:
+        cfg = load(args.config, args.cmd)
+        o = Orchestrator(cfg)
+        if o.dashboard:
+            print(f"dashboard: http://{cfg.dashboard.host}:{cfg.dashboard.port}")
+        log.info("log file: %s", log_path)
+        asyncio.run(o.run_live())
+    except KeyboardInterrupt:
+        log.info("stopped by Control-C")
+    except BaseException:                       # anything that ends the bots early: keep the reason in the log file
+        log.exception("the bots stopped on an error")
+        raise
+    log.info("the bots stopped")
     return 0
+
+
+def _log_to_file(config_path: str, mode: str) -> Path:
+    """Paper/live runs keep everything they print in data/logs/<mode>-<day>.log, so a crash at 6:53am with no one
+    watching still leaves its reason behind."""
+    import yaml
+    raw = yaml.safe_load(Path(config_path).read_text()) or {}
+    folder = Path(raw.get("db_path", "data/scalpcity.db")).parent / "logs"
+    folder.mkdir(parents=True, exist_ok=True)
+    name = Path(config_path).stem.replace("config.", "").replace("config", "options") or "options"
+    path = folder / f"{name}-{mode}-{cal.now_et():%Y-%m-%d}.log"
+    handler = logging.FileHandler(path)
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)-7s %(name)s: %(message)s"))
+    logging.getLogger().addHandler(handler)
+    return path
 
 
 async def _replay_then_hold(o, days, pace) -> None:

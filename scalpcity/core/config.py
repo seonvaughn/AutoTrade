@@ -10,10 +10,10 @@ import yaml
 
 VALID_TRIGGERS = {"vwap_cross", "ema50_cross", "orb", "zone_reaction", "structure_break", "fib_pullback",
                   "smc_retrace", "smc_bos", "orb15_breakout", "orb15_retest", "orb15_reversal",
-                  "orb_ntz_retest"}
+                  "orb_ntz_retest", "tradingview"}
 SMC_TRIGGERS = {"smc_retrace", "smc_bos"}
 ORB15_TRIGGERS = {"orb15_breakout", "orb15_retest", "orb15_reversal", "orb_ntz_retest"}
-PLANNED_TRIGGERS = SMC_TRIGGERS | ORB15_TRIGGERS   # signals that carry their own stop and target
+PLANNED_TRIGGERS = SMC_TRIGGERS | ORB15_TRIGGERS | {"tradingview"}   # signals that carry their own stop and target
 VALID_TIMEFRAMES = {"5m", "15m", "30m", "1h", "4h", "D", "W"}
 VALID_MODES = {"backtest", "replay", "paper", "live"}
 LIVE_CONFIRM_ENV = "SCALPCITY_LIVE_CONFIRM"
@@ -208,6 +208,16 @@ class BrokerConfig:
 
 
 @dataclass
+class TradingViewConfig:
+    """TradingView alerts as setups (bots/tradingview_bot.py, docs/tradingview.md). Off unless enabled; live/paper only."""
+    enabled: bool = False
+    port: int = 8770                  # its own receiver on 127.0.0.1, separate from the city; a tunnel points here
+    secret_env: str = "SCALPCITY_TV_SECRET"   # the alert JSON must carry this phrase as "secret"
+    default_stop_atr: float = 1.0     # stop distance in 1-minute ATRs when an alert gives no stop
+    max_alerts_per_minute: int = 30
+
+
+@dataclass
 class DashboardConfig:
     enabled: bool = True
     host: str = "127.0.0.1"
@@ -229,6 +239,7 @@ class Config:
     data: DataConfig = field(default_factory=DataConfig)
     broker: BrokerConfig = field(default_factory=BrokerConfig)
     dashboard: DashboardConfig = field(default_factory=DashboardConfig)
+    tradingview: TradingViewConfig = field(default_factory=TradingViewConfig)
     entry_cutoff: str = "15:30"
     flatten_time: str = "15:55"       # half days: 5 min before the 13:00 close
     db_path: str = "data/scalpcity.db"
@@ -266,7 +277,8 @@ def _build(cls, raw: dict[str, Any] | None):
         raise ValueError(f"unknown {cls.__name__} keys: {sorted(unknown)}")
     kwargs = {}
     nested = {"sizing": Sizing, "exits": ExitRules, "risk": RiskConfig, "sim": SimConfig, "research": ResearchConfig,
-              "smc": SmcConfig, "news": NewsConfig, "data": DataConfig, "broker": BrokerConfig, "dashboard": DashboardConfig}
+              "smc": SmcConfig, "news": NewsConfig, "data": DataConfig, "broker": BrokerConfig, "dashboard": DashboardConfig,
+              "tradingview": TradingViewConfig}
     for k, v in raw.items():
         if k in nested and isinstance(v, dict):
             kwargs[k] = _build(nested[k], v)
@@ -357,8 +369,13 @@ def validate(cfg: Config) -> None:
         if os.environ.get(LIVE_CONFIRM_ENV) != LIVE_CONFIRM_VALUE:
             raise ValueError(f"mode=live requires env {LIVE_CONFIRM_ENV}={LIVE_CONFIRM_VALUE}")
     if cfg.mode in {"paper", "live"} and cfg.market == "futures":
-        if cfg.broker.name != "ibkr":
-            raise ValueError("the futures city trades through broker.name: ibkr")
+        if cfg.broker.name not in {"ibkr", "sim"}:
+            raise ValueError("the futures city trades through broker.name: ibkr (IBKR paper) or sim (its own paper "
+                             "ledger)")
+        if cfg.data.live_data not in {"ibkr", "proxy"}:
+            raise ValueError("the futures city's live prices: data.live_data ibkr or proxy (ETF stand-ins)")
+        if cfg.broker.name == "ibkr" and cfg.data.live_data != "ibkr":
+            raise ValueError("with broker ibkr, use data.live_data: ibkr (the real futures prices)")
         if cfg.broker.ib_port in (4001, 7496):
             raise ValueError("broker.ib_port 4001/7496 are Interactive Brokers LIVE ports: use 4002 (Gateway paper) "
                              "or 7497 (TWS paper)")

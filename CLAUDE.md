@@ -146,6 +146,16 @@ To see the city working, use the `run-scalpcity` skill (`.claude/skills/run-scal
   `data.source: proxy` (`data/proxy.py`: SPY/QQQ/GLD bars scaled), live uses `brokers/ibkr.py` + `data/ibkr_data.py`
   (ib_async, `requirements-futures.txt`, Python 3.10+, optional import so CI on 3.9 stays green). Futures exits must be
   measured on the chart (`exits.measure: structure`).
+- **TradingView (owner, 2026-12-10).** The futures city trades ONLY TradingView alerts (`config.futures.yaml`:
+  `triggers: [tradingview]`, `broker.name: sim` paper ledger, `data.live_data: proxy`). `bots/tradingview_bot.py` runs
+  its own receiver on 127.0.0.1 (`tradingview.port`, 8771 futures; never the city's server), checks the secret
+  (`SCALPCITY_TV_SECRET`, compare_digest), turns entries into `Signal(trigger="tradingview")` (stop/target from the alert
+  or 1 ATR / target_r) that go through the gate, and `exit`/`close`/`flat` alerts into `ExitRequest`. Each alert also
+  emits `PriceAnchor`, which shifts the live stand-in feed (`data/proxy.py` ProxyStream: Alpaca ETF trades × ratio +
+  basis) onto the real futures price. Pine strategy: `tradingview/scalpcity_orb_ntz.pine`; guide: `docs/tradingview.md`.
+  The options city doesn't take TradingView alerts; every tower has a TradingView chart floor (app.js `TV_SYMBOLS`).
+- **Logs.** Paper/live runs write `data/logs/<city>-<mode>-<day>.log` (`__main__._log_to_file`), including the error
+  that stopped them. Ask the owner for it when the bots stop.
 - **Instruments.** `OptionContract` (multiplier 100) and `FuturesContract`; `Instrument` is their union. Use
   `contract.multiplier`, `costs.fees()` and `costs.round_qty()`; never hard-code `* 100`. Config refuses a symbol with
   a "/" (a coin pair). `AlpacaBroker.positions()` returns option positions only, so stock or coins in the account
@@ -255,3 +265,7 @@ To see the city working, use the `run-scalpcity` skill (`.claude/skills/run-scal
 - **2026-10-21:** futures city built (MES/MNQ/MGC, IBKR paper, `Start Futures City.command`). First backtest on ETF
   stand-ins, Jun 1–Oct 15: −$1,286, 54 trades, 46.3% wins, PF 0.79 (MES +$117, MNQ +$241, MGC −$1,644). Not yet
   connected to a real IB Gateway: the owner still has to set up the paper account, market data and IB Gateway.
+- **2026-12-10:** options city backtest Nov 2–Dec 10 (model option prices): −$542, 37 trades, 40.5% wins, PF 0.85. On
+  the Mac no trades since October: autostart fires at 6:53 but the bots weren't running by the session (logging added).
+  Paper news override added. Futures city switched to TradingView alerts (paper ledger, ETF stand-in prices anchored
+  to alerts); the owner still needs a TradingView plan with webhooks, ngrok and the secret in .env.

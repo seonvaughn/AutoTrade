@@ -159,3 +159,18 @@ untraded, and its setups keep being scored.
   rule (against), and score the with-trend setups without trading them (`ShadowBot`, `SetupScored.shadow`). Each
   tower posts a 👻 line at the close: today's shadow setups and the pooled record over the evidence window. Switch
   only if weeks of shadow results beat the traded rule. (A few days, at 2 trades a day, can't separate the two.)
+
+## 2026-12-10: the options city, Nov 2 – Dec 10, as it runs on the Mac
+- `config.yaml` as shipped (TJR + NTZ retest, paper exploration, news override, afternoon session, shadow test),
+  Alpaca SIP bars, **model option prices** (Black-Scholes, not real option bars), today through 12:22:
+  **−$542, 37 trades, 40.5% wins, profit factor 0.85**, 8 green / 17 red days, max drawdown $1,799.
+  42 entries were skipped because one contract cost more than the $300 risk allowed; 58 vetoed by the gate.
+- On the Mac the bots took no trades in this period: the 6:50 autostart started them, but they were not running by
+  the session (cause unknown; runs now log to data/logs/ so the next stop leaves its reason).
+
+## 2026-12-10: the futures city switches to TradingView
+- The owner: "the city for only futures, we connect TradingView, and every trade is taken through TradingView."
+  Futures towers now trade only `tradingview` alerts (bots/tradingview_bot.py), vetoable by the gate, on the city's
+  paper ledger with stand-in prices anchored to each alert. The options city doesn't take TradingView alerts.
+- The Pine strategy (tradingview/scalpcity_orb_ntz.pine) codes the NTZ opening-range retest with a fixed R target
+  (1.5R default) instead of "the next hourly level". Its record will come from the alerts the edge tracker scores.

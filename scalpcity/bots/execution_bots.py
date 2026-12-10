@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from ..core import calendar as cal
 from ..core.costs import QTY_EPS, fees
 from ..core.futures import round_tick
-from ..core.events import (Alert, Fill, Heartbeat, HealthStatus, KillSwitch, OptionQuote, OrderApproved, OrderFailed,
+from ..core.events import (Alert, ExitRequest, Fill, Heartbeat, HealthStatus, KillSwitch, OptionQuote, OrderApproved, OrderFailed,
                            OrderIntent, OrderRejected, OrderSide, PositionOpened, Purpose, SessionEvent, SessionKind,
                            Side, Signal, Tick, TradeClosed)
 from .base import Bot
@@ -128,6 +128,7 @@ class ExitManagerBot(Bot):
         self.on(Signal, self.on_signal)
         self.on(SessionEvent, self.on_session)
         self.on(KillSwitch, lambda e: e.engaged and self.exit_all("kill", e.ts))
+        self.on(ExitRequest, self.on_exit_request)
 
     def on_opened(self, e: PositionOpened) -> None:
         p = self.pos[e.worker] = {"contract": e.contract, "qty": e.qty, "entry": e.entry_price, "opened": e.ts,
@@ -202,6 +203,11 @@ class ExitManagerBot(Bot):
             if (w.exits.exit_on_reversal and w.symbol == s.symbol and s.trigger in w.triggers
                     and p["contract"].right is not s.side):
                 self.exit(worker, "reversal", s.ts)
+
+    def on_exit_request(self, e: ExitRequest) -> None:
+        for worker, p in list(self.pos.items()):
+            if p["contract"].underlying == e.symbol:
+                self.exit(worker, e.reason, e.ts)
 
     def on_session(self, e: SessionEvent) -> None:
         if e.kind in (SessionKind.FLATTEN, SessionKind.CLOSED):

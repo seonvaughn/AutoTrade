@@ -319,7 +319,13 @@ function renderLeft(s) {
   $("alerts").innerHTML = store.alerts.slice(0, 12).map((a) => `<li class="${a.level}">${a.t} ${esc(a.text)}</li>`).join("");
 }
 
-const TRIGGER = { vwap_cross: "VWAP cross", ema50_cross: "EMA50 cross", orb: "15-min range break",
+// TradingView's exchange prefixes; futures towers use the continuous front month.
+const TV_SYMBOLS = { SPY: "AMEX:SPY", IWM: "AMEX:IWM", QQQ: "NASDAQ:QQQ", NVDA: "NASDAQ:NVDA", TSLA: "NASDAQ:TSLA",
+  AAPL: "NASDAQ:AAPL", META: "NASDAQ:META", AMZN: "NASDAQ:AMZN", AMD: "NASDAQ:AMD", MSFT: "NASDAQ:MSFT",
+  MES: "CME_MINI:MES1!", MNQ: "CME_MINI:MNQ1!", MGC: "COMEX:MGC1!" };
+const tvSymbol = (sym) => TV_SYMBOLS[sym] || sym;
+
+const TRIGGER = { tradingview: "TradingView alert", vwap_cross: "VWAP cross", ema50_cross: "EMA50 cross", orb: "15-min range break",
   zone_reaction: "Supply/demand zone (30s)", structure_break: "Structure break (5m)", fib_pullback: "Fib pullback (1m)",
   smc_retrace: "TJR: sweep → break → retrace → break", smc_bos: "TJR: sweep → break",
   orb15_breakout: "15m range breakout (gap)", orb15_retest: "15m range retest", orb15_reversal: "15m range reversal",
@@ -672,7 +678,7 @@ addEventListener("keydown", (ev) => {
 });
 
 const TOWER_FLOORS = [
-  ["research", "6", "Research room"], ["trading", "5", "Trading floor"], ["charts", "4", "Chart room"], ["thoughts", "3", "Thoughts"],
+  ["tradingview", "7", "TradingView"], ["research", "6", "Research room"], ["trading", "5", "Trading floor"], ["charts", "4", "Chart room"], ["thoughts", "3", "Thoughts"],
   ["trades", "2", "Trade log"], ["rules", "1", "Lobby · rules"], ["crew", "B", "Crew room"],
 ];
 const VAULT_FLOORS = [["vault", "1", "Vault floor"], ["days", "2", "Day by day"], ["crew", "B", "The whole crew"]];
@@ -829,6 +835,16 @@ function towerFloor(w, s) {
         <div class="grid">${card("Earned today", money(total), cls(total))}${card("Trades · wins", `${w.trades} · ${w.wins} <small class="dim">(${wr}%)</small>`)}${card(`${esc(w.symbol)} now`, px(s.prices[w.symbol]))}</div>
         <div class="grid">${posCard}<div class="card"><div class="k">Today vs. goal</div>${goalBar(w)}</div></div>
         <h2>Signal scanner</h2>${scans}`;
+    }
+    case "tradingview": {
+      const sym = tvSymbol(w.symbol);
+      const src = `https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(sym)}&interval=1&theme=dark` +
+        `&style=1&timezone=America%2FNew_York&withdateranges=1&allow_symbol_change=1&hide_side_toolbar=0` +
+        `&studies=${encodeURIComponent("VWAP@tv-basicstudies")}&locale=en`;
+      return `<h2>TradingView · ${esc(sym)}</h2>
+        <iframe class="tv" title="TradingView chart of ${esc(sym)}" src="${src}" loading="lazy" allowtransparency="true"></iframe>
+        <div class="dim">TradingView's own chart (needs internet). The bots trade on their own price feed, not this chart.
+        Change the symbol or timeframe inside the chart; it resets when you leave the floor.</div>`;
     }
     case "charts":
       return `<h2>Chart room · ${esc(w.symbol)} 1-minute</h2><canvas id="floor-chart" width="1100" height="440" aria-label="${esc(w.symbol)} one-minute chart with VWAP and EMA50"></canvas>

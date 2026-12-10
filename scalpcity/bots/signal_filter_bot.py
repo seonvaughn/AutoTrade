@@ -96,7 +96,7 @@ class SignalFilterBot(Bot):
             return f"max {w.max_trades_per_day} trades today"
         if s["last_exit"] and ts - s["last_exit"] < timedelta(minutes=w.cooldown_minutes):
             return f"cooling down ({w.cooldown_minutes:g} min)"
-        if sig.atr and abs(sig.close - sig.level) / sig.atr < w.min_close_beyond_atr:
+        if sig.trigger != "tradingview" and sig.atr and abs(sig.close - sig.level) / sig.atr < w.min_close_beyond_atr:
             return f"weak close ({abs(sig.close - sig.level) / sig.atr:.2f} ATR past level)"
         if w.trend_filter and sig.ema50 is not None and sig.vwap is not None:
             if sig.side is Side.CALL and not (sig.close > sig.ema50 and sig.close > sig.vwap):

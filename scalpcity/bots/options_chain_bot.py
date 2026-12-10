@@ -107,7 +107,8 @@ class OptionsChainBot(Bot):
     skill = "Option chain + live quotes for held contracts"
 
     def setup(self) -> None:
-        self.sim = None if self.ctx.live else SimChain(self.cfg)
+        # the simulator prices quotes in backtests, and live too when the broker is the city's own paper ledger
+        self.sim = SimChain(self.cfg) if not self.ctx.live or self.cfg.broker.name == "sim" else None
         self.poly = None
         self.watched: dict[str, OptionContract] = {}
         self.holders: dict[str, set[str]] = {}  # occ -> workers holding it (several workers can share a contract)

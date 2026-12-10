@@ -21,6 +21,7 @@ from .bots.indicator_bots import ATRBot, EMABot, OpeningRangeBot, VWAPBot
 from .bots.ops_bots import AlertBot, HealthBot
 from .bots.options_chain_bot import OptionsChainBot
 from .bots.orb_bots import OpeningRange15Bot, OpeningRangeNTZBot
+from .bots.tradingview_bot import TradingViewBot
 from .bots.price_feed_bot import PriceFeedBot
 from .bots.record_bots import AnalystBot, JournalBot, LedgerBot
 from .bots.research_bots import EdgeTrackerBot, KeyLevelsBot, ResearchGateBot
@@ -42,7 +43,7 @@ BOT_ORDER = [
     ATRBot, VWAPBot, EMABot, OpeningRangeBot, KeyLevelsBot, HigherTimeframeBot, StructureBot, ZonesBot,
     MarketStructureBot, LiquidityBot, ImbalanceBot, OrderBlockBot, DailyBiasBot, NewsCalendarBot,
     VWAPCrossBot, EMACrossBot, ORBBot, ZoneReactionBot, StructureBreakBot, FibPullbackBot, SmartMoneyEntryBot,
-    OpeningRange15Bot, OpeningRangeNTZBot, EdgeTrackerBot, MorningStudyBot,
+    OpeningRange15Bot, OpeningRangeNTZBot, TradingViewBot, EdgeTrackerBot, MorningStudyBot,
     SignalFilterBot, ResearchGateBot, ContractSelectorBot, PositionSizerBot, RiskManagerBot, ExecutionBot,
     LedgerBot, ExitManagerBot, TradeReviewBot, LessonsBot, ShadowBot, DailyGoalBot, ReconciliationBot,
     JournalBot, AnalystBot, AlertBot,
@@ -63,7 +64,8 @@ def bot_order(cfg: Config) -> list:
     traded = {t for w in cfg.workers if w.enabled for t in w.triggers}
     legacy = {cls for classes in LEGACY.values() for cls in classes}
     wanted = {cls for t in traded for cls in LEGACY.get(t, [])}
-    return [cls for cls in BOT_ORDER if cls not in legacy or cls in wanted]
+    return [cls for cls in BOT_ORDER if (cls not in legacy or cls in wanted)
+            and (cls is not TradingViewBot or cfg.tradingview.enabled)]
 
 
 class Orchestrator:

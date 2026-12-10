@@ -10,7 +10,7 @@ import asyncio
 from datetime import date, timedelta
 
 from ..core import calendar as cal
-from ..core.events import Alert, Candle, CandleClosed, Heartbeat, Tick
+from ..core.events import Alert, Candle, CandleClosed, Heartbeat, PriceAnchor, Tick
 from ..data.bars import BarLoader
 from .base import Bot
 
@@ -26,6 +26,8 @@ class PriceFeedBot(Bot):
         else:
             self.loader = BarLoader(self.cfg.data.source, self.cfg.data.csv_dir)
         self.days: list[date] = []
+        self.anchored = None                       # the live stand-in feed that real futures prices shift onto
+        self.on(PriceAnchor, self.on_anchor)
         self.pace = 0.0  # seconds of wall time per market minute (0 = as fast as possible)
         self.progress = None  # optional callback(day, minute_index, total)
         self.stopped = False
@@ -110,7 +112,11 @@ class PriceFeedBot(Bot):
 
         await self._backfill(live_client(self.cfg))
         d = self.cfg.data
-        if self.cfg.market == "futures":
+        if self.cfg.market == "futures" and d.live_data == "proxy":
+            from ..data.proxy import ProxyStream
+            stream = ProxyStream(self.cfg, self._on_trade, self._on_status)
+            self.anchored = stream
+        elif self.cfg.market == "futures":
             from ..data.ibkr_data import IBStream
             stream = IBStream(self.cfg, self._on_trade, self._on_status)
         elif d.live_data == "alpaca":
@@ -141,6 +147,13 @@ class PriceFeedBot(Bot):
         self.emit(Tick(ts, sym, h, 0.0))
         self.emit(Tick(ts, sym, low, 0.0))
         await self.bus.emit(Tick(ts, sym, c, v))
+
+    async def on_anchor(self, e: PriceAnchor) -> None:
+        """A real futures price (a TradingView alert): shift the stand-in feed onto it, and price trades at it now."""
+        if self.anchored is not None:
+            self.anchored.anchor(e.symbol, e.price)
+        if self.ctx.live:
+            await self.bus.emit(Tick(e.ts, e.symbol, e.price, 0.0))
 
     async def _on_trade(self, sym, ts, price, size) -> None:
         await self.bus.emit(Tick(ts, sym, price, size))

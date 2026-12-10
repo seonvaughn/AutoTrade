@@ -101,7 +101,7 @@ def test_futures_city_is_paper_only():
     with pytest.raises(RuntimeError, match="not a paper account"):
         paper_only(["U1234567"])
     cfg = fut_cfg()
-    cfg.mode, cfg.broker.name = "paper", "ibkr"
+    cfg.mode, cfg.broker.name, cfg.data.live_data = "paper", "ibkr", "ibkr"
     validate(cfg)
     cfg.broker.ib_port = 4001
     with pytest.raises(ValueError, match="LIVE ports"):
@@ -138,3 +138,34 @@ def test_options_config_refuses_futures_settings():
     cfg.broker.name = "ibkr"
     with pytest.raises(ValueError, match="futures city"):
         validate(cfg)
+
+
+def test_tradingview_alert_trades_a_future_short_and_its_exit_alert_closes_it(monkeypatch):
+    from scalpcity.core.events import ExitRequest, PriceAnchor
+    monkeypatch.setenv("SCALPCITY_TV_SECRET", "phrase")
+    cfg = fut_cfg()
+    cfg.workers[0].triggers = ["tradingview"]
+    cfg.tradingview.enabled = True
+    cfg.risk.max_premium_exposure = 30_000
+    o = Orchestrator(cfg, db_path=":memory:", dashboard=False)
+    closed, intents = [], []
+    o.bus.subscribe(TradeClosed, closed.append, "t")
+    o.bus.subscribe(OrderIntent, intents.append, "t")
+    tv = o.ctx.bots["tradingview"]
+    t0 = cal.at(D, "10:00")
+
+    async def go():
+        await o.bus.emit(Heartbeat(cal.at(D, "09:29") + timedelta(seconds=59)))
+        await o.bus.emit(Heartbeat(t0))
+        await o.bus.emit(Tick(t0, "MES", 6000.0, 1))
+        sig, why = tv.parse({"secret": "phrase", "data": {"ticker": "CME_MINI:MES1!", "action": "sell",
+                                                          "price": 6000, "stop": 6006, "target": 5988}})
+        assert sig is not None, why
+        sig.ts = t0
+        await o.bus.emit(PriceAnchor(t0, "MES", 6000.0))
+        await o.bus.emit(sig)
+        await o.bus.emit(Tick(t0 + timedelta(minutes=3), "MES", 5995.0, 1))
+        await o.bus.emit(ExitRequest(t0 + timedelta(minutes=3), "MES", "tradingview: strategy exit"))
+    asyncio.run(go())
+    assert intents[0].side is OrderSide.SELL and intents[0].signal.trigger == "tradingview"
+    assert closed and closed[0].reason.startswith("tradingview") and closed[0].pnl > 0

@@ -4,6 +4,9 @@ from __future__ import annotations
 
 def live_client(cfg):
     d = cfg.data
+    if cfg.market == "futures" and d.live_data == "proxy":
+        from .proxy import ProxyLiveClient
+        return ProxyLiveClient(cfg)
     if cfg.market == "futures":
         from .ibkr_data import IBDataClient
         return IBDataClient(cfg)

@@ -63,6 +63,21 @@ class Tick(Event):
 
 
 @dataclass
+class PriceAnchor(Event):
+    """A real price for a symbol from outside the feed (a TradingView alert's futures price): a stand-in feed
+    (data/proxy.py ProxyStream) shifts itself onto it."""
+    symbol: str
+    price: float
+
+
+@dataclass
+class ExitRequest(Event):
+    """Close any open position in `symbol` now (a TradingView strategy's exit alert)."""
+    symbol: str
+    reason: str
+
+
+@dataclass
 class Candle:
     symbol: str
     start: datetime  # minute the bar opened

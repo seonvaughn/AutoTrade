@@ -1,9 +1,12 @@
 # Scalp City: the FUTURES city (MES, MNQ, MGC), a second city next to the options city (config.yaml).
-# Same bots and rules (TJR's model, the opening-range retest, the research gate, the lessons book, every safety
-# rail); different instruments, broker and data. Start it with "Start Futures City.command".
-#   - Broker: Interactive Brokers PAPER (IB Gateway on 4002 or TWS on 7497, account id starting "DU"). Live ports and
-#     live accounts are refused.
-#   - Live prices: from Interactive Brokers (needs CME market data on the IBKR account).
+# Every trade comes from TRADINGVIEW (owner, 2026-12-10): a TradingView strategy's alert proposes the trade
+# (docs/tradingview.md, tradingview/scalpcity_orb_ntz.pine), the bots' checks can veto it (news, morning study,
+# lessons, reward:risk), and the safety rails apply (daily loss limit, 2 trades a day, $300 risk, 15:55 flatten).
+# Start it with "Start Futures City.command".
+#   - Now: trades fill on the city's own PAPER ledger (broker: sim), priced from live SPY / QQQ / GLD trades scaled to
+#     MES / MNQ / MGC and shifted onto the real futures price each TradingView alert carries.
+#   - Later: Interactive Brokers PAPER (broker: ibkr, data.live_data: ibkr; IB Gateway on 4002, account id "DU...").
+#     Live ports and live accounts are refused.
 #   - Backtests in the cloud: data.source proxy = SPY / QQQ / GLD minute bars scaled to MES / MNQ / MGC prices
 #     (core/futures.py). An approximation, not real futures history. Live paper trading uses the real contracts.
 
@@ -17,11 +20,13 @@ db_path: data/scalpcity-futures.db
 
 data:
   source: proxy             # backtest/replay: proxy (ETF stand-ins) | synthetic (testing only)
+  live_data: proxy          # paper prices: proxy (live ETF trades scaled + anchored to alerts) | ibkr (once IBKR is ready)
+  alpaca_stock_feed: iex    # the free Alpaca feed for the ETF stand-ins (your Alpaca keys in .env)
   csv_dir: data/bars        # the ETF minute bars the proxy scales
   daily_dir: data/daily
 
 broker:
-  name: ibkr                # backtest/replay always use the built-in simulator
+  name: sim                 # sim = the city's own paper ledger | ibkr = Interactive Brokers paper (set live_data: ibkr)
   ib_host: 127.0.0.1
   ib_port: 4002             # 4002 = IB Gateway paper (7497 = TWS paper). 4001/7496 (live) are refused.
   ib_client_id: 17
@@ -118,6 +123,12 @@ sim:
   starting_cash: 30000
   futures_spread_ticks: 1   # modeled spread: MES/MNQ/MGC usually trade one tick wide in the New York session
 
+tradingview:                # TradingView alerts as setups (docs/tradingview.md); checked by the research gate like any other
+  enabled: true
+  port: 8771                # the alert receiver, on this Mac only; a tunnel forwards TradingView's webhook here
+  secret_env: SCALPCITY_TV_SECRET   # put SCALPCITY_TV_SECRET=<a long random phrase> in .env; alerts must carry it
+  default_stop_atr: 1.0     # stop distance in 1-minute ATRs when an alert gives no stop
+
 dashboard:
   enabled: true
   host: 127.0.0.1
@@ -126,7 +137,7 @@ dashboard:
 workers:
   - name: MES
     symbol: MES            # Micro S&P 500, front month ($5 a point); long on bullish setups, short on bearish ones
-    triggers: [smc_retrace, orb_ntz_retest]
+    triggers: [tradingview]   # every trade comes from a TradingView alert
     sizing: {mode: risk, risk: 300, max_contracts: 10}   # contracts so the chart stop costs about $300
     exits: {measure: structure, max_hold_minutes: 390, exit_on_reversal: false}  # stop, 1R target or the close
     start_time: "09:35"
@@ -138,7 +149,7 @@ workers:
 
   - name: MNQ
     symbol: MNQ            # Micro Nasdaq-100, front month ($2 a point); long on bullish setups, short on bearish ones
-    triggers: [smc_retrace, orb_ntz_retest]
+    triggers: [tradingview]   # every trade comes from a TradingView alert
     sizing: {mode: risk, risk: 300, max_contracts: 10}   # contracts so the chart stop costs about $300
     exits: {measure: structure, max_hold_minutes: 390, exit_on_reversal: false}  # stop, 1R target or the close
     start_time: "09:35"
@@ -150,7 +161,7 @@ workers:
 
   - name: MGC
     symbol: MGC            # Micro Gold, front month ($10 a point); long on bullish setups, short on bearish ones
-    triggers: [smc_retrace, orb_ntz_retest]
+    triggers: [tradingview]   # every trade comes from a TradingView alert
     sizing: {mode: risk, risk: 300, max_contracts: 10}   # contracts so the chart stop costs about $300
     exits: {measure: structure, max_hold_minutes: 390, exit_on_reversal: false}  # stop, 1R target or the close
     start_time: "09:35"

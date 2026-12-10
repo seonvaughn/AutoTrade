@@ -1,0 +1,117 @@
+//@version=6
+// Scalp City · 15-minute opening range retest outside the no-trading zone (docs/videos/boring-orb-ntz.md)
+// The same rule the bots' `orb_ntz_retest` trigger uses, for TradingView to fire the futures city's trades.
+//   1. Opening range = high/low of 09:30-09:45 ET.
+//   2. No-trading zone (NTZ) = from the lower of the pre-market low (04:00-09:30 ET) and yesterday's low
+//      to the higher of the pre-market high and yesterday's high.
+//   3. A bar closes beyond BOTH the range and the NTZ, on the 200 SMA's side -> the break.
+//   4. A later bar touches that edge and closes back beyond it -> the retest: enter on the next bar's open.
+//   5. Stop: the other side of the opening range. Target: `Target R` times that risk.
+//   One trade per day, inside the trading windows. Everything flat at 15:55 ET.
+// Alerts: create ONE alert on this strategy, condition "Order fills and alert() function calls" (or "alert_message"),
+// webhook URL = your tunnel address + /alert, message exactly:
+//   {"secret":"YOUR_PHRASE","data":{{strategy.order.alert_message}}}
+// Use it on a 2- or 5-minute chart of MES1!, MNQ1! or MGC1! with extended hours on (futures charts have them).
+// Paper and study only: TradingView backtests here are approximations, like ours. Nothing here is proven profitable.
+
+strategy("Scalp City · ORB retest outside NTZ", overlay = true, default_qty_type = strategy.fixed, default_qty_value = 1,
+     process_orders_on_close = false, calc_on_every_tick = false, max_bars_back = 500)
+
+tz        = "America/New_York"
+smaLen    = input.int(200, "SMA length (direction filter)", minval = 10)
+targetR   = input.float(1.5, "Target (R multiples)", minval = 0.5, step = 0.25)
+retestTol = input.float(0.1, "Retest tolerance (ATR(14) multiples)", minval = 0, step = 0.05)
+amStart   = input.int(945, "Morning window start (HHMM ET)")
+amEnd     = input.int(1100, "Morning window end (HHMM ET)")
+usePm     = input.bool(true, "Afternoon window if no morning trade")
+pmStart   = input.int(1300, "Afternoon window start (HHMM ET)")
+pmEnd     = input.int(1530, "Afternoon window end (HHMM ET)")
+
+hhmm = hour(time, tz) * 100 + minute(time, tz)
+newDay = ta.change(dayofmonth(time, tz)) != 0
+
+sma = ta.sma(close, smaLen)
+atr = ta.atr(14)
+
+var float pmHi = na
+var float pmLo = na
+var float dayHi = na
+var float dayLo = na
+var float yHi = na
+var float yLo = na
+var float orHi = na
+var float orLo = na
+var int   dir = 0          // 1 = broke up, -1 = broke down, 0 = none
+var bool  traded = false
+
+if newDay
+    yHi := dayHi
+    yLo := dayLo
+    dayHi := na
+    dayLo := na
+    pmHi := na
+    pmLo := na
+    orHi := na
+    orLo := na
+    dir := 0
+    traded := false
+
+if hhmm >= 400 and hhmm < 930
+    pmHi := na(pmHi) ? high : math.max(pmHi, high)
+    pmLo := na(pmLo) ? low : math.min(pmLo, low)
+if hhmm >= 930 and hhmm < 1600
+    dayHi := na(dayHi) ? high : math.max(dayHi, high)
+    dayLo := na(dayLo) ? low : math.min(dayLo, low)
+if hhmm >= 930 and hhmm < 945
+    orHi := na(orHi) ? high : math.max(orHi, high)
+    orLo := na(orLo) ? low : math.min(orLo, low)
+
+ntzHi = math.max(nz(pmHi, orHi), nz(yHi, orHi))
+ntzLo = math.min(nz(pmLo, orLo), nz(yLo, orLo))
+upEdge = math.max(orHi, ntzHi)
+dnEdge = math.min(orLo, ntzLo)
+
+inWindow = (hhmm >= amStart and hhmm < amEnd) or (usePm and hhmm >= pmStart and hhmm < pmEnd)
+ready = hhmm >= 945 and not na(orHi) and not na(sma) and not traded and strategy.position_size == 0
+
+fmt(x) => str.tostring(math.round_to_mintick(x))
+msg(action, stopPx, targetPx, note) =>
+    '{"ticker":"' + syminfo.ticker + '","action":"' + action + '","price":' + fmt(close) + ',"stop":' + fmt(stopPx) +
+     ',"target":' + fmt(targetPx) + ',"note":"' + note + '"}'
+exitMsg(note) => '{"ticker":"' + syminfo.ticker + '","action":"exit","note":"' + note + '"}'
+
+if ready
+    if dir == 0
+        if close > upEdge and close > sma
+            dir := 1
+        else if close < dnEdge and close < sma
+            dir := -1
+    else if dir == 1
+        if close <= upEdge
+            dir := 0                                       // closed back inside: the break failed
+        else if low <= upEdge + retestTol * atr and close > sma and inWindow
+            stopPx = orLo
+            targetPx = close + targetR * (close - stopPx)
+            strategy.entry("ORB long", strategy.long, alert_message = msg("buy", stopPx, targetPx, "ORB NTZ retest"))
+            strategy.exit("ORB long exit", "ORB long", stop = stopPx, limit = targetPx,
+                 alert_message = exitMsg("stop or target"))
+            traded := true
+    else if dir == -1
+        if close >= dnEdge
+            dir := 0
+        else if high >= dnEdge - retestTol * atr and close < sma and inWindow
+            stopPx = orHi
+            targetPx = close - targetR * (stopPx - close)
+            strategy.entry("ORB short", strategy.short, alert_message = msg("sell", stopPx, targetPx, "ORB NTZ retest"))
+            strategy.exit("ORB short exit", "ORB short", stop = stopPx, limit = targetPx,
+                 alert_message = exitMsg("stop or target"))
+            traded := true
+
+if hhmm >= 1555 and strategy.position_size != 0
+    strategy.close_all(comment = "15:55 flatten", alert_message = exitMsg("15:55 flatten"))
+
+plot(orHi, "Opening range high", color = color.new(color.teal, 0), style = plot.style_linebr)
+plot(orLo, "Opening range low", color = color.new(color.teal, 0), style = plot.style_linebr)
+plot(ntzHi, "NTZ high", color = color.new(color.gray, 40), style = plot.style_linebr)
+plot(ntzLo, "NTZ low", color = color.new(color.gray, 40), style = plot.style_linebr)
+plot(sma, "SMA", color = color.new(color.orange, 0))

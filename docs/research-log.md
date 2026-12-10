@@ -174,3 +174,12 @@ untraded, and its setups keep being scored.
   paper ledger with stand-in prices anchored to each alert. The options city doesn't take TradingView alerts.
 - The Pine strategy (tradingview/scalpcity_orb_ntz.pine) codes the NTZ opening-range retest with a fixed R target
   (1.5R default) instead of "the next hourly level". Its record will come from the alerts the edge tracker scores.
+- Free plan: the futures bots run the same rule themselves (`orb_ntz_retest`, `smc.orb_target_r: 1.5`), alongside
+  `tradingview` alerts for if a paid plan is added later.
+
+## 2026-12-10: futures city rule, Nov 2 – Dec 9 (ETF stand-ins)
+- `config.futures.yaml` as shipped (`orb_ntz_retest`, 1.5R target, paper exploration, news blocks on), prices from
+  SPY/QQQ/GLD scaled to MES/MNQ/MGC: **+$143, 5 trades, 40% wins, profit factor 1.51**, 2 green / 3 red days, max
+  drawdown $274. MES 2 trades −$85; MNQ none; MGC 3 trades +$228.
+- Blocked: 7 by the gate, 10 because one contract would have risked more than $300 (6 MNQ, 3 MES, 1 MGC).
+- Five trades prove nothing either way; this is a smoke test that the rule trades, not evidence of an edge.

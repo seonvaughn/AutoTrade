@@ -269,3 +269,5 @@ To see the city working, use the `run-scalpcity` skill (`.claude/skills/run-scal
   the Mac no trades since October: autostart fires at 6:53 but the bots weren't running by the session (logging added).
   Paper news override added. Futures city switched to TradingView alerts (paper ledger, ETF stand-in prices anchored
   to alerts); the owner still needs a TradingView plan with webhooks, ngrok and the secret in .env.
+- **2026-12-10:** futures rule (`orb_ntz_retest` 1.5R, free TradingView plan) Nov 2–Dec 9 on ETF stand-ins: +$143, 5
+  trades, 40% wins, PF 1.51. Too few trades to judge; 10 setups skipped because one contract risked more than $300.

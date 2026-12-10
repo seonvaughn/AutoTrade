@@ -350,7 +350,7 @@ class ResearchGateBot(Bot):
         """The boot camp rules that apply to every entry: no news days (Day 19); for the chart-planned TJR
         models also the daily bias (Day 34) and the planned reward:risk (Day 37)."""
         news = self.bot("news_calendar")
-        why = news.blocked(sig.ts) if news else None
+        why = news.gate(sig.ts) if news else None
         if why:
             return ev, why
         if sig.stop is None:

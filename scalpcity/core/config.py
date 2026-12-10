@@ -157,6 +157,9 @@ class NewsConfig:
     events: dict[str, str] = field(default_factory=dict)          # "2026-10-16 10:00": "Retail sales"
     derisk_days: dict[str, str] = field(default_factory=dict)     # Day 39: half size, e.g. the day before a holiday
     wait_minutes: int = 30
+    # PAPER only (owner, 2026-12-10: "I need agents to take a trade today"): news days and post-release waits no
+    # longer block entries, they only show as a warning. Refused in live mode.
+    trade_news_on_paper: bool = False
 
 
 @dataclass
@@ -344,6 +347,8 @@ def validate(cfg: Config) -> None:
             raise ValueError(f"{w.name}: set both pm_start and pm_end, or neither")
         if w.pm_start and not (w.end_time <= w.pm_start < w.pm_end):
             raise ValueError(f"{w.name}: the afternoon session must start after end_time and end after it starts")
+    if cfg.mode == "live" and cfg.news.trade_news_on_paper:
+        raise ValueError("news.trade_news_on_paper is for paper only, never live")
     if cfg.mode == "live" and not cfg.research.require_record:
         raise ValueError("research.require_record: false is for paper exploration only, never live")
     if cfg.mode == "live":

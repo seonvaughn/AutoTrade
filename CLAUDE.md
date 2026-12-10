@@ -29,6 +29,9 @@ towers trade now: start with its `README.md`).
   without a proven track record; it still goes through the gate (a `ResearchCleared` with `exploring` in the
   evidence), and every strategy rule, news day, reward:risk, lesson and safety rail still applies. `validate` refuses
   it in live mode. Set it back to true before anything but paper.
+- **Paper news override (owner, 2026-12-10):** "I need agents to take a trade today" (a CPI day). `news.trade_news_on_paper:
+  true` in config.yaml makes news days and post-release waits a warning instead of a block (`NewsCalendarBot.gate`);
+  the edge tracker still scores news-day setups as out of plan. `validate` refuses it in live mode.
 
 ## Layout
 

@@ -412,6 +412,10 @@ class NewsCalendarBot(Bot):
                 return f"{label} at {at:%H:%M}: waiting {n.wait_minutes} min for price to settle"
         return None
 
+    def gate(self, ts: datetime) -> Optional[str]:
+        """What blocks an entry: the news rule, unless the owner switched it off for paper (trade_news_on_paper)."""
+        return None if self.cfg.news.trade_news_on_paper else self.blocked(ts)
+
     def week(self, day: date) -> list[str]:
         start = day - timedelta(days=day.weekday())
         out = [f"{d:%a %m-%d} {label}" for d, label in sorted(self.days.items()) if start <= d < start + timedelta(days=7)]
@@ -442,7 +446,7 @@ class MorningStudyBot(Bot):
     def study(self, sym: str, d: date, ts: datetime) -> MorningPlan:
         reasons, details = [], {}
         news = self.bot("news_calendar")
-        blocked = news.blocked(cal.at(d, "10:00")) if news else None
+        blocked = news.gate(cal.at(d, "10:00")) if news else None
         if blocked:
             reasons.append(blocked)
         db = self.bot("daily_bias")

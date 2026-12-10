@@ -449,3 +449,18 @@ def test_shadow_test_scores_with_the_trend_setups_without_trading_them():
          SessionEvent(cal.at(D, "16:00"), SessionKind.CLOSED, D))
     line = [t.text for t in thoughts if "shadow test" in t.text]
     assert line and "1 today, 1 won, +1.0R" in line[0]
+
+
+def test_paper_switch_lets_news_days_trade_and_is_refused_live():
+    import pytest
+    from scalpcity.core.config import validate
+    o = system(research=True)
+    o.cfg.news.blackout_days = {D.isoformat(): "CPI"}
+    o.ctx.bots["news_calendar"].setup()
+    news = o.ctx.bots["news_calendar"]
+    assert news.gate(cal.at(D, "10:30")).startswith("news day")
+    o.cfg.news.trade_news_on_paper = True
+    assert news.gate(cal.at(D, "10:30")) is None and news.blocked(cal.at(D, "10:30"))   # still shown, not enforced
+    o.cfg.mode, o.cfg.live_trading_enabled = "live", True
+    with pytest.raises(ValueError, match="paper only"):
+        validate(o.cfg)

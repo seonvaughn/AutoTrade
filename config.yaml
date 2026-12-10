@@ -102,6 +102,7 @@ news:                       # TJR Day 19: never trade CPI, PPI, FOMC or NFP days
     "2026-12-15": PPI (November)
   events: {}                # "2026-10-16 10:00": Retail sales  -> no entries until 30 min after
   wait_minutes: 30
+  trade_news_on_paper: true  # PAPER: trade news days too (owner's call, 2026-12-10); refused in live mode
   derisk_days:              # TJR Day 39: half size (half days are automatic)
     "2026-11-25": day before Thanksgiving
 

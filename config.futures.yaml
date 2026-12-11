@@ -42,7 +42,7 @@ risk:
   max_premium_exposure: 15000   # margin committed across open futures
   max_spread_ticks: 4
   pdt_guard: true           # the pattern-day-trader rule doesn't cover futures; kept for the option side only
-  max_trades_per_day: 2     # entries across all three towers per day (TJR Day 29)
+  max_trades_per_day: 6     # ACTIVE PAPER MODE (owner, 2026-12-11; was 2, TJR Day 29). The daily loss limit still stops the day
   max_delta_leverage: 20    # contract value of open futures <= 20x equity (a backstop)
 
 research:                   # no trade on a hunch: evidence from past sessions before every entry
@@ -143,9 +143,7 @@ workers:
     sizing: {mode: risk, risk: 300, max_contracts: 10}   # contracts so the chart stop costs about $300
     exits: {measure: structure, max_hold_minutes: 390, exit_on_reversal: false}  # stop, 1R target or the close
     start_time: "09:35"
-    end_time: "11:00"       # TJR Day 29: the first 1.5 hours of the New York session
-    pm_start: "13:00"       # afternoon session, only if the account took no morning trade (own track record)
-    pm_end: "15:30"
+    end_time: "15:30"       # ACTIVE PAPER MODE (owner, 2026-12-11): the whole day, not just TJR's first 1.5 hours
     daily_goal: 600
     max_daily_loss: 300
 
@@ -155,9 +153,7 @@ workers:
     sizing: {mode: risk, risk: 300, max_contracts: 10}   # contracts so the chart stop costs about $300
     exits: {measure: structure, max_hold_minutes: 390, exit_on_reversal: false}  # stop, 1R target or the close
     start_time: "09:35"
-    end_time: "11:00"       # TJR Day 29: the first 1.5 hours of the New York session
-    pm_start: "13:00"       # afternoon session, only if the account took no morning trade (own track record)
-    pm_end: "15:30"
+    end_time: "15:30"       # ACTIVE PAPER MODE (owner, 2026-12-11): the whole day, not just TJR's first 1.5 hours
     daily_goal: 600
     max_daily_loss: 300
 
@@ -167,8 +163,6 @@ workers:
     sizing: {mode: risk, risk: 300, max_contracts: 10}   # contracts so the chart stop costs about $300
     exits: {measure: structure, max_hold_minutes: 390, exit_on_reversal: false}  # stop, 1R target or the close
     start_time: "09:35"
-    end_time: "11:00"       # TJR Day 29: the first 1.5 hours of the New York session
-    pm_start: "13:00"       # afternoon session, only if the account took no morning trade (own track record)
-    pm_end: "15:30"
+    end_time: "15:30"       # ACTIVE PAPER MODE (owner, 2026-12-11): the whole day, not just TJR's first 1.5 hours
     daily_goal: 600
     max_daily_loss: 300

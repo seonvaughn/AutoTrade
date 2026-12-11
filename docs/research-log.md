@@ -183,3 +183,11 @@ untraded, and its setups keep being scored.
   drawdown $274. MES 2 trades −$85; MNQ none; MGC 3 trades +$228.
 - Blocked: 7 by the gate, 10 because one contract would have risked more than $300 (6 MNQ, 3 MES, 1 MGC).
 - Five trades prove nothing either way; this is a smoke test that the rule trades, not evidence of an edge.
+
+## 2026-12-11: active paper mode (owner's call)
+- The owner: "they need to take active trades." Both cities, paper only: trade 09:35–15:30 (was 09:35–11:00 plus an
+  afternoon only after a missed morning), up to 6 trades a day for the account (was 2, TJR Day 29), and the options
+  towers also take `smc_bos` (entry on the break itself, TJR Day 30's riskiest model). The futures towers keep the
+  TradingView rule. Every safety rail, the gate, news days and the daily loss limits are unchanged.
+- This departs from TJR and from what tested best: in every test so far, afternoon setups and more trades lost more.
+  It is for gathering live paper trades to backtest, not a profitable setting. Revert before anything but paper.

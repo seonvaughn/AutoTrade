@@ -31,7 +31,7 @@ risk:                       # account-wide limits (apply to all workers together
   min_premium: 0.30
   max_premium: 15.0
   pdt_guard: true
-  max_trades_per_day: 2     # entries across ALL towers per day (TJR Day 29: 1-2 a day); 2 x $300 risk < $900 daily limit
+  max_trades_per_day: 6     # ACTIVE PAPER MODE (owner, 2026-12-11; was 2, TJR Day 29). The daily loss limit still stops the day
   max_delta_leverage: 20    # options course (Greeks): stock-equivalent exposure of open options <= 20x equity (a backstop)
 
 research:                   # no trade on a hunch: evidence from past sessions before every entry
@@ -136,73 +136,63 @@ dashboard:
 workers:
   - name: QQQ OG
     symbol: QQQ
-    triggers: [smc_retrace, orb_ntz_retest]
+    triggers: [smc_retrace, smc_bos, orb_ntz_retest]   # smc_bos: active paper mode
     sizing: {mode: risk, risk: 300, max_contracts: 20}
     exits: {measure: structure, max_hold_minutes: 390, exit_on_reversal: false}  # stop, 1R target or the close
     strike: auto            # contract scout: prices the trade plan on every contract, keeps the best after costs
     dte: 1                  # scout compares the next 3 listed expiries from 1 day out (0DTE theta is the worst)
     start_time: "09:35"
-    end_time: "11:00"       # TJR Day 29: a trade within the first 1.5 hours of the NY open, or none
-    pm_start: "13:00"       # afternoon session, only if the account took no morning trade; its own record must
-    pm_end: "15:30"         # prove an edge (it lost in every test so far: docs/research-log.md), so expect vetoes
+    end_time: "15:30"       # ACTIVE PAPER MODE (owner, 2026-12-11): the whole day, not just TJR's first 1.5 hours
     daily_goal: 600
     max_daily_loss: 300
 
   - name: QQQ TREND
     symbol: QQQ
-    triggers: [smc_retrace, orb_ntz_retest]
+    triggers: [smc_retrace, smc_bos, orb_ntz_retest]   # smc_bos: active paper mode
     sizing: {mode: risk, risk: 300, max_contracts: 20}
     exits: {measure: structure, max_hold_minutes: 390, exit_on_reversal: false}  # stop, 1R target or the close
     strike: auto            # contract scout: prices the trade plan on every contract, keeps the best after costs
     dte: 1                  # scout compares the next 3 listed expiries from 1 day out (0DTE theta is the worst)
     enabled: false          # same ticker as QQQ OG (see above)
     start_time: "09:35"
-    end_time: "11:00"       # TJR Day 29: a trade within the first 1.5 hours of the NY open, or none
-    pm_start: "13:00"       # afternoon session, only if the account took no morning trade; its own record must
-    pm_end: "15:30"         # prove an edge (it lost in every test so far: docs/research-log.md), so expect vetoes
+    end_time: "15:30"       # ACTIVE PAPER MODE (owner, 2026-12-11): the whole day, not just TJR's first 1.5 hours
     daily_goal: 600
     max_daily_loss: 300
 
   - name: QQQ
     symbol: QQQ
-    triggers: [smc_retrace, orb_ntz_retest]
+    triggers: [smc_retrace, smc_bos, orb_ntz_retest]   # smc_bos: active paper mode
     sizing: {mode: risk, risk: 300, max_contracts: 20}
     exits: {measure: structure, max_hold_minutes: 390, exit_on_reversal: false}  # stop, 1R target or the close
     strike: auto            # contract scout: prices the trade plan on every contract, keeps the best after costs
     dte: 1                  # scout compares the next 3 listed expiries from 1 day out (0DTE theta is the worst)
     enabled: false          # same ticker as QQQ OG (see above)
     start_time: "09:35"
-    end_time: "11:00"       # TJR Day 29: a trade within the first 1.5 hours of the NY open, or none
-    pm_start: "13:00"       # afternoon session, only if the account took no morning trade; its own record must
-    pm_end: "15:30"         # prove an edge (it lost in every test so far: docs/research-log.md), so expect vetoes
+    end_time: "15:30"       # ACTIVE PAPER MODE (owner, 2026-12-11): the whole day, not just TJR's first 1.5 hours
     daily_goal: 600
     max_daily_loss: 300
 
   - name: SPY
     symbol: SPY
-    triggers: [smc_retrace, orb_ntz_retest]
+    triggers: [smc_retrace, smc_bos, orb_ntz_retest]   # smc_bos: active paper mode
     sizing: {mode: risk, risk: 300, max_contracts: 20}
     exits: {measure: structure, max_hold_minutes: 390, exit_on_reversal: false}  # stop, 1R target or the close
     strike: auto            # contract scout: prices the trade plan on every contract, keeps the best after costs
     dte: 1                  # scout compares the next 3 listed expiries from 1 day out (0DTE theta is the worst)
     start_time: "09:35"
-    end_time: "11:00"       # TJR Day 29: a trade within the first 1.5 hours of the NY open, or none
-    pm_start: "13:00"       # afternoon session, only if the account took no morning trade; its own record must
-    pm_end: "15:30"         # prove an edge (it lost in every test so far: docs/research-log.md), so expect vetoes
+    end_time: "15:30"       # ACTIVE PAPER MODE (owner, 2026-12-11): the whole day, not just TJR's first 1.5 hours
     daily_goal: 600
     max_daily_loss: 300
 
   - name: IWM
     symbol: IWM
-    triggers: [smc_retrace, orb_ntz_retest]
+    triggers: [smc_retrace, smc_bos, orb_ntz_retest]   # smc_bos: active paper mode
     sizing: {mode: risk, risk: 300, max_contracts: 20}
     exits: {measure: structure, max_hold_minutes: 390, exit_on_reversal: false}  # stop, 1R target or the close
     strike: auto            # contract scout: prices the trade plan on every contract, keeps the best after costs
     dte: 1                  # scout compares the next 3 listed expiries from 1 day out (0DTE theta is the worst)
     start_time: "09:35"
-    end_time: "11:00"       # TJR Day 29: a trade within the first 1.5 hours of the NY open, or none
-    pm_start: "13:00"       # afternoon session, only if the account took no morning trade; its own record must
-    pm_end: "15:30"         # prove an edge (it lost in every test so far: docs/research-log.md), so expect vetoes
+    end_time: "15:30"       # ACTIVE PAPER MODE (owner, 2026-12-11): the whole day, not just TJR's first 1.5 hours
     daily_goal: 600
     max_daily_loss: 300
 
@@ -210,98 +200,84 @@ workers:
   # the bots buy the next day's contract). Small budgets: these premiums run $3-15 per share at the money.
   - name: NVDA
     symbol: NVDA
-    triggers: [smc_retrace, orb_ntz_retest]
+    triggers: [smc_retrace, smc_bos, orb_ntz_retest]   # smc_bos: active paper mode
     sizing: {mode: risk, risk: 300, max_contracts: 10}
     exits: {measure: structure, max_hold_minutes: 390, exit_on_reversal: false}  # stop, 1R target or the close
     strike: auto            # contract scout: prices the trade plan on every contract, keeps the best after costs
     dte: 1                  # scout compares the next 3 listed expiries from 1 day out (0DTE theta is the worst)
     start_time: "09:35"
-    end_time: "11:00"       # TJR Day 29: a trade within the first 1.5 hours of the NY open, or none
-    pm_start: "13:00"       # afternoon session, only if the account took no morning trade; its own record must
-    pm_end: "15:30"         # prove an edge (it lost in every test so far: docs/research-log.md), so expect vetoes
+    end_time: "15:30"       # ACTIVE PAPER MODE (owner, 2026-12-11): the whole day, not just TJR's first 1.5 hours
     daily_goal: 600
     max_daily_loss: 300
 
   - name: TSLA
     symbol: TSLA
-    triggers: [smc_retrace, orb_ntz_retest]
+    triggers: [smc_retrace, smc_bos, orb_ntz_retest]   # smc_bos: active paper mode
     sizing: {mode: risk, risk: 300, max_contracts: 10}
     exits: {measure: structure, max_hold_minutes: 390, exit_on_reversal: false}  # stop, 1R target or the close
     strike: auto            # contract scout: prices the trade plan on every contract, keeps the best after costs
     dte: 1                  # scout compares the next 3 listed expiries from 1 day out (0DTE theta is the worst)
     start_time: "09:35"
-    end_time: "11:00"       # TJR Day 29: a trade within the first 1.5 hours of the NY open, or none
-    pm_start: "13:00"       # afternoon session, only if the account took no morning trade; its own record must
-    pm_end: "15:30"         # prove an edge (it lost in every test so far: docs/research-log.md), so expect vetoes
+    end_time: "15:30"       # ACTIVE PAPER MODE (owner, 2026-12-11): the whole day, not just TJR's first 1.5 hours
     daily_goal: 600
     max_daily_loss: 300
 
   - name: AAPL
     symbol: AAPL
-    triggers: [smc_retrace, orb_ntz_retest]
+    triggers: [smc_retrace, smc_bos, orb_ntz_retest]   # smc_bos: active paper mode
     sizing: {mode: risk, risk: 300, max_contracts: 10}
     exits: {measure: structure, max_hold_minutes: 390, exit_on_reversal: false}  # stop, 1R target or the close
     strike: auto            # contract scout: prices the trade plan on every contract, keeps the best after costs
     dte: 1                  # scout compares the next 3 listed expiries from 1 day out (0DTE theta is the worst)
     start_time: "09:35"
-    end_time: "11:00"       # TJR Day 29: a trade within the first 1.5 hours of the NY open, or none
-    pm_start: "13:00"       # afternoon session, only if the account took no morning trade; its own record must
-    pm_end: "15:30"         # prove an edge (it lost in every test so far: docs/research-log.md), so expect vetoes
+    end_time: "15:30"       # ACTIVE PAPER MODE (owner, 2026-12-11): the whole day, not just TJR's first 1.5 hours
     daily_goal: 600
     max_daily_loss: 300
 
   - name: META
     symbol: META
-    triggers: [smc_retrace, orb_ntz_retest]
+    triggers: [smc_retrace, smc_bos, orb_ntz_retest]   # smc_bos: active paper mode
     sizing: {mode: risk, risk: 300, max_contracts: 10}
     exits: {measure: structure, max_hold_minutes: 390, exit_on_reversal: false}  # stop, 1R target or the close
     strike: auto            # contract scout: prices the trade plan on every contract, keeps the best after costs
     dte: 1                  # scout compares the next 3 listed expiries from 1 day out (0DTE theta is the worst)
     start_time: "09:35"
-    end_time: "11:00"       # TJR Day 29: a trade within the first 1.5 hours of the NY open, or none
-    pm_start: "13:00"       # afternoon session, only if the account took no morning trade; its own record must
-    pm_end: "15:30"         # prove an edge (it lost in every test so far: docs/research-log.md), so expect vetoes
+    end_time: "15:30"       # ACTIVE PAPER MODE (owner, 2026-12-11): the whole day, not just TJR's first 1.5 hours
     daily_goal: 600
     max_daily_loss: 300
 
   - name: AMZN
     symbol: AMZN
-    triggers: [smc_retrace, orb_ntz_retest]
+    triggers: [smc_retrace, smc_bos, orb_ntz_retest]   # smc_bos: active paper mode
     sizing: {mode: risk, risk: 300, max_contracts: 10}
     exits: {measure: structure, max_hold_minutes: 390, exit_on_reversal: false}  # stop, 1R target or the close
     strike: auto            # contract scout: prices the trade plan on every contract, keeps the best after costs
     dte: 1                  # scout compares the next 3 listed expiries from 1 day out (0DTE theta is the worst)
     start_time: "09:35"
-    end_time: "11:00"       # TJR Day 29: a trade within the first 1.5 hours of the NY open, or none
-    pm_start: "13:00"       # afternoon session, only if the account took no morning trade; its own record must
-    pm_end: "15:30"         # prove an edge (it lost in every test so far: docs/research-log.md), so expect vetoes
+    end_time: "15:30"       # ACTIVE PAPER MODE (owner, 2026-12-11): the whole day, not just TJR's first 1.5 hours
     daily_goal: 600
     max_daily_loss: 300
 
   - name: AMD
     symbol: AMD
-    triggers: [smc_retrace, orb_ntz_retest]
+    triggers: [smc_retrace, smc_bos, orb_ntz_retest]   # smc_bos: active paper mode
     sizing: {mode: risk, risk: 300, max_contracts: 10}
     exits: {measure: structure, max_hold_minutes: 390, exit_on_reversal: false}  # stop, 1R target or the close
     strike: auto            # contract scout: prices the trade plan on every contract, keeps the best after costs
     dte: 1                  # scout compares the next 3 listed expiries from 1 day out (0DTE theta is the worst)
     start_time: "09:35"
-    end_time: "11:00"       # TJR Day 29: a trade within the first 1.5 hours of the NY open, or none
-    pm_start: "13:00"       # afternoon session, only if the account took no morning trade; its own record must
-    pm_end: "15:30"         # prove an edge (it lost in every test so far: docs/research-log.md), so expect vetoes
+    end_time: "15:30"       # ACTIVE PAPER MODE (owner, 2026-12-11): the whole day, not just TJR's first 1.5 hours
     daily_goal: 600
     max_daily_loss: 300
 
   - name: MSFT
     symbol: MSFT
-    triggers: [smc_retrace, orb_ntz_retest]
+    triggers: [smc_retrace, smc_bos, orb_ntz_retest]   # smc_bos: active paper mode
     sizing: {mode: risk, risk: 300, max_contracts: 10}
     exits: {measure: structure, max_hold_minutes: 390, exit_on_reversal: false}  # stop, 1R target or the close
     strike: auto            # contract scout: prices the trade plan on every contract, keeps the best after costs
     dte: 1                  # scout compares the next 3 listed expiries from 1 day out (0DTE theta is the worst)
     start_time: "09:35"
-    end_time: "11:00"       # TJR Day 29: a trade within the first 1.5 hours of the NY open, or none
-    pm_start: "13:00"       # afternoon session, only if the account took no morning trade; its own record must
-    pm_end: "15:30"         # prove an edge (it lost in every test so far: docs/research-log.md), so expect vetoes
+    end_time: "15:30"       # ACTIVE PAPER MODE (owner, 2026-12-11): the whole day, not just TJR's first 1.5 hours
     daily_goal: 600
     max_daily_loss: 300

@@ -271,3 +271,5 @@ To see the city working, use the `run-scalpcity` skill (`.claude/skills/run-scal
   to alerts); the owner still needs a TradingView plan with webhooks, ngrok and the secret in .env.
 - **2026-12-10:** futures rule (`orb_ntz_retest` 1.5R, free TradingView plan) Nov 2–Dec 9 on ETF stand-ins: +$143, 5
   trades, 40% wins, PF 1.51. Too few trades to judge; 10 setups skipped because one contract risked more than $300.
+- **2026-12-11: active paper mode (owner).** Both cities trade 09:35–15:30, 6 trades a day; options towers add `smc_bos`.
+  Departs from TJR and from the tested settings (more trades lost more); paper only, revert before anything else.

@@ -45,7 +45,32 @@ def _print_report(r: dict) -> None:
         print(f"{d['day']}  {d['pnl']:>+10,.2f}  {d['trades']:>6}  {d['top'] or '-'}")
 
 
+def _load_dotenv(path: Path = Path(".env")) -> None:
+    """Read KEY=value lines from .env into the environment, so a typed command finds the keys too.
+
+    Variables already set win; values are never printed."""
+    import os
+    try:
+        lines = path.read_text().splitlines()
+    except OSError:
+        return
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        if key.startswith("export "):
+            key = key[len("export "):].strip()
+        val = val.strip()
+        if len(val) >= 2 and val[0] == val[-1] and val[0] in "\"'":
+            val = val[1:-1]
+        if key and key not in os.environ:
+            os.environ[key] = val
+
+
 def main(argv: list[str] | None = None) -> int:
+    _load_dotenv()
     p = argparse.ArgumentParser(prog="scalpcity")
     p.add_argument("--config", default="config.yaml")
     p.add_argument("-v", "--verbose", action="store_true")
